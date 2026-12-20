@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="機房抄錶" />
+  <title>機房極速抄錶工具</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --card-active: #e0f2fe;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #0284c7;
+      --accent-dark: #0369a1;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --border: #cbd5e1;
+      --input-bg: #f1f5f9;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 90px;
+    }
+
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px 10px;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.3px;
+    }
+    .progress-badge {
+      font-size: 12px;
+      color: var(--accent-dark);
+      background: #e0f2fe;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 10px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: #475569;
+      padding: 8px 4px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+
+    .container {
+      padding: 14px 14px 20px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .view {
+      display: none;
+    }
+    .view.active {
+      display: block;
+    }
+
+    /* Focus Card */
+    .focus-card {
+      background: var(--card);
+      border: 2px solid var(--accent);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.12);
+    }
+    .focus-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: var(--accent-dark);
+      font-weight: 700;
+    }
+    .focus-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+    .focus-prev {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .focus-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .focus-input {
+      flex: 1;
+      font-size: 26px;
+      font-weight: 700;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      outline: none;
+      width: 100%;
+    }
+    .focus-input:focus {
+      border-color: var(--accent);
+      background: #ffffff;
+    }
+    .unit-tag {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      background: #e2e8f0;
+      color: var(--text);
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      min-width: 56px;
+    }
+    .focus-nav {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+    .btn-success {
+      background: var(--success);
+      color: #ffffff;
+    }
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    /* Selector Strip */
+    .control-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .control-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+    }
+    .control-row + .control-row {
+      border-top: 1px solid #e2e8f0;
+      margin-top: 6px;
+      padding-top: 10px;
+    }
+    .control-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+      white-space: nowrap;
+    }
+    .chip-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      color: #475569;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent-dark);
+      color: #ffffff;
+    }
+
+    /* Route List */
+    .section-header {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-dark);
+      margin: 14px 4px 8px;
+      letter-spacing: 0.4px;
+    }
+    .item-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+    .item-card.current {
+      border-color: var(--accent);
+      background: var(--card-active);
+    }
+    .item-card.filled {
+      border-left: 4px solid var(--success);
+    }
+    .item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .item-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .item-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .item-val-box {
+      text-align: right;
+    }
+    .item-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .item-val.empty {
+      color: #94a3b8;
+      font-weight: 500;
+    }
+    .item-unit {
+      font-size: 11px;
+      color: var(--muted);
+      margin-left: 3px;
+    }
+
+    /* CH Detailed Form */
+    .ch-detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .field-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .field-box label {
+      display: block;
+      font-size: 12px;
+      color: #475569;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .field-box input {
+      width: 100%;
+      padding: 9px 10px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      outline: none;
+    }
+    .field-box input:focus {
+      border-color: var(--accent);
+      background: #ffffff;
+    }
+
+    /* Summary View */
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .summary-table th, .summary-table td {
+      padding: 9px 11px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      font-size: 13px;
+    }
+    .summary-table th {
+      background: #f1f5f9;
+      color: #475569;
+      font-weight: 700;
+    }
+    .summary-table td.val-cell {
+      text-align: right;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--accent-dark);
+      white-space: nowrap;
+    }
+    .summary-group-row td {
+      background: #e0f2fe;
+      color: var(--accent-dark);
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    /* Add Custom Box */
+    .add-custom-box {
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 14px;
+    }
+    .add-custom-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr auto;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .add-custom-row input {
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    /* Bottom Bar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 50;
+    }
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-top">
+      <h1>機房極速抄錶工具</h1>
+      <div class="progress-badge" id="progressBadge">0 / 0</div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('main')">1. 主路線</button>
+      <button class="tab-btn" onclick="switchTab('ch')">2. CH 詳情</button>
+      <button class="tab-btn" onclick="switchTab('summary')">3. 寫簿總覽</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- TAB 1: Main Route -->
+    <div id="view-main" class="view active">
+      <div class="control-panel">
+        <div class="control-row">
+          <span class="control-label">CWP 編號</span>
+          <div class="chip-group" id="cwpSelector"></div>
+        </div>
+        <div class="control-row">
+          <span class="control-label">CH 運行 (可多選)</span>
+          <div class="chip-group" id="chActiveSelector"></div>
+        </div>
+        <div class="control-row">
+          <span class="control-label">Primary Pump</span>
+          <div class="chip-group" id="ppCountSelector"></div>
+        </div>
+      </div>
+
+      <!-- Focused Input Card -->
+      <div class="focus-card" id="focusCard">
+        <div class="focus-meta">
+          <span id="focusGroup">站點</span>
+          <span id="focusIndex">1 / 1</span>
+        </div>
+        <div class="focus-title" id="focusTitle">項目名稱</div>
+        <div class="focus-prev" id="focusPrev">上次讀數：-</div>
+        <div class="focus-input-row">
+          <input
+            type="text"
+            inputmode="decimal"
+            enterkeyhint="next"
+            id="focusInput"
+            class="focus-input"
+            placeholder="輸入數字後按 Enter"
+            autocomplete="off"
+          />
+          <div class="unit-tag" id="focusUnit">-</div>
+        </div>
+        <div class="focus-nav">
+          <button class="btn btn-secondary" onclick="moveStep(-1)">上一項</button>
+          <button class="btn btn-primary" onclick="moveStep(1)">下一項 (Enter)</button>
+        </div>
+      </div>
+
+      <div id="routeList"></div>
+    </div>
+
+    <!-- TAB 2: CH Details (CH-1 to CH-4) -->
+    <div id="view-ch" class="view">
+      <div class="control-panel">
+        <div class="control-row" style="padding:2px 0;">
+          <span class="control-label">選擇紀錄機號</span>
+          <div class="chip-group" id="chDetailSelector"></div>
+        </div>
+      </div>
+      <div style="font-size:12px; color:var(--muted); margin: 0 4px 8px;">
+        以下 14 項 CH 數據獨立儲存於本機，匯出 Excel (.csv) 時會自動包含 CH-1 至 CH-4 已輸入之數據。
+      </div>
+      <div class="ch-detail-grid" id="chDetailGrid"></div>
+    </div>
+
+    <!-- TAB 3: Summary View -->
+    <div id="view-summary" class="view">
+      <div class="control-panel" style="display:flex; justify-content:space-between; align-items:center;">
+        <label style="font-size:13px; display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:600;">
+          <input type="checkbox" id="hideEmptyToggle" onchange="renderSummary()" />
+          只顯示已填項目
+        </label>
+        <button class="btn btn-danger" style="padding:6px 10px; font-size:12px;" onclick="startNewRound()">存為上次並清空</button>
+      </div>
+
+      <table class="summary-table">
+        <thead>
+          <tr>
+            <th>項目</th>
+            <th style="text-align:right;">讀數</th>
+          </tr>
+        </thead>
+        <tbody id="summaryBody"></tbody>
+      </table>
+
+      <div class="add-custom-box">
+        <div style="font-size:13px; font-weight:700; color:var(--accent-dark);">+ 隨時新增自訂抄錶項目</div>
+        <div class="add-custom-row">
+          <input type="text" id="customName" placeholder="例如：補水箱水位" />
+          <input type="text" id="customUnit" placeholder="單位" />
+          <button class="btn btn-primary" onclick="addCustomItem()">新增</button>
+        </div>
+        <div id="customItemList" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <button class="btn btn-secondary" onclick="switchTab('summary')">寫簿總覽</button>
+    <button class="btn btn-success" onclick="exportCSV()">下載 Excel (.csv)</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'meter_logger_v2_ch4';
+    const CH_NUMS = [1, 2, 3, 4];
+
+    const CH_DETAIL_FIELDS = [
+      { id: 'cooler_t_in', label: 'Cooler Temp In (°C)' },
+      { id: 'cooler_t_out', label: 'Cooler Temp Out (°C)' },
+      { id: 'evap_kpa', label: 'Evaporator kPa' },
+      { id: 'evap_temp', label: 'Evaporator Temp (°C)' },
+      { id: 'chw_t_in', label: 'CHW Temp In (°C)' },
+      { id: 'chw_t_out', label: 'CHW Temp Out (°C)' },
+      { id: 'cond_kpa', label: 'Condenser kPa' },
+      { id: 'cond_temp', label: 'Condenser Temp (°C)' },
+      { id: 'motor_temp', label: 'Motor Temp (°C)' },
+      { id: 'bearing_temp', label: 'Bearing Temp (°C)' },
+      { id: 'oil_temp', label: 'Oil Temp (°C)' },
+      { id: 'comp_oil_kpa', label: 'Comp Oil kPa' },
+      { id: 'ch_amp', label: 'CH Current (A)' },
+      { id: 'discharge', label: 'Discharge Temp/kPa' }
+    ];
+
+    function defaultState() {
+      return {
+        cwpNumber: 1,
+        activeCHs: [1],
+        ppCount: 1,
+        selectedDetailCH: 1,
+        values: {},
+        prevValues: {},
+        chDetails: { 1: {}, 2: {}, 3: {}, 4: {} },
+        customItems: []
+      };
+    }
+
+    let state = loadState();
+    let currentFocusIdx = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaultState(),
+          ...parsed,
+          chDetails: {
+            1: {}, 2: {}, 3: {}, 4: {},
+            ...(parsed.chDetails || {})
+          }
+        };
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1800);
+    }
+
+    function buildMainRoute() {
+      const items = [];
+      const add = (group, id, name, unit) => items.push({ group, id, name, unit });
+
+      add('1. HP1', 'hp1_a', 'HP1 電流', 'A');
+
+      ['H1', 'H2', 'H2a'].forEach(h => {
+        const k = h.toLowerCase();
+        add(`2. ${h}`, `${k}_kpa`, `${h} kPa`, 'kPa');
+        add(`2. ${h}`, `${k}_temp`, `${h} Temperature`, '°C');
+        add(`2. ${h}`, `${k}_space`, `${h} Temp Spacing`, '°C');
+      });
+
+      add('3. HWRP', 'hwrp_a', 'HWRP 電流', 'A');
+      add('3. HWRP', 'hwrp_kpa_in', 'HWRP kPa In', 'kPa');
+      add('3. HWRP', 'hwrp_kpa_out', 'HWRP kPa Out', 'kPa');
+
+      const cwp = state.cwpNumber;
+      add(`4. CWP-${cwp}`, `cwp_${cwp}_a`, `CWP-${cwp} 電流`, 'A');
+      add(`4. CWP-${cwp}`, `cwp_${cwp}_kpa_in`, `CWP-${cwp} kPa In`, 'kPa');
+      add(`4. CWP-${cwp}`, `cwp_${cwp}_kpa_out`, `CWP-${cwp} kPa Out`, 'kPa');
+
+      add('4B. 第二層 (Sea)', 'sea_kpa_in', 'Sea kPa In', 'kPa');
+      add('4B. 第二層 (Sea)', 'sea_kpa_out', 'Sea kPa Out', 'kPa');
+      add('4B. 第二層 (Sea)', 'sea_t_in', 'Sea Temp In', '°C');
+      add('4B. 第二層 (Sea)', 'sea_t_out', 'Sea Temp Out', '°C');
+
+      add('4B. 第二層 (Cold)', 'cold_kpa_in', 'Cold kPa In', 'kPa');
+      add('4B. 第二層 (Cold)', 'cold_kpa_out', 'Cold kPa Out', 'kPa');
+      add('4B. 第二層 (Cold)', 'cold_t_in', 'Cold Temp In', '°C');
+      add('4B. 第二層 (Cold)', 'cold_t_out', 'Cold Temp Out', '°C');
+
+      const sortedCH = [...state.activeCHs].sort((a, b) => a - b);
+      sortedCH.forEach(num => {
+        add(`5. CH-${num}`, `ch_${num}_cooler_dp`, `CH-${num} Cooler ΔP`, 'kPa');
+        add(`5. CH-${num}`, `ch_${num}_sea_dp`, `CH-${num} Sea ΔP`, 'kPa');
+      });
+
+      for (let i = 1; i <= state.ppCount; i++) {
+        add(`6. Primary Pump ${i}`, `pp_${i}_a`, `PP-${i} 電流`, 'A');
+        add(`6. Primary Pump ${i}`, `pp_${i}_kpa_in`, `PP-${i} kPa In`, 'kPa');
+        add(`6. Primary Pump ${i}`, `pp_${i}_kpa_out`, `PP-${i} kPa Out`, 'kPa');
+      }
+
+      add('7. Secondary Pump', 'sp_a', 'SP 電流', 'A');
+      add('7. Secondary Pump', 'sp_freq', 'SP Frequency', 'Hz');
+      add('7. Secondary Pump', 'sp_load', 'SP Load', '%');
+      add('7. Secondary Pump', 'sp_kpa_in', 'SP kPa In', 'kPa');
+      add('7. Secondary Pump', 'sp_kpa_out', 'SP kPa Out', 'kPa');
+
+      state.customItems.forEach(c => {
+        add('8. 自訂項目', c.id, c.name, c.unit || '');
+      });
+
+      return items;
+    }
+
+    function renderSelectors() {
+      document.getElementById('cwpSelector').innerHTML = [1, 2, 3, 4].map(n =>
+        `<button class="chip ${state.cwpNumber === n ? 'active' : ''}" onclick="setCWP(${n})">#${n}</button>`
+      ).join('');
+
+      document.getElementById('chActiveSelector').innerHTML = CH_NUMS.map(n =>
+        `<button class="chip ${state.activeCHs.includes(n) ? 'active' : ''}" onclick="toggleActiveCH(${n})">CH-${n}</button>`
+      ).join('');
+
+      document.getElementById('ppCountSelector').innerHTML = [1, 2].map(n =>
+        `<button class="chip ${state.ppCount === n ? 'active' : ''}" onclick="setPPCount(${n})">${n} 部</button>`
+      ).join('');
+
+      document.getElementById('chDetailSelector').innerHTML = CH_NUMS.map(n =>
+        `<button class="chip ${state.selectedDetailCH === n ? 'active' : ''}" onclick="selectDetailCH(${n})">CH-${n}</button>`
+      ).join('');
+    }
+
+    function setCWP(n) { state.cwpNumber = n; saveState(); renderAll(); }
+
+    function toggleActiveCH(n) {
+      if (state.activeCHs.includes(n)) {
+        if (state.activeCHs.length === 1) {
+          showToast('最少要揀選 1 部 CH');
+          return;
+        }
+        state.activeCHs = state.activeCHs.filter(x => x !== n);
+      } else {
+        state.activeCHs.push(n);
+      }
+      saveState();
+      const route = buildMainRoute();
+      if (currentFocusIdx >= route.length) currentFocusIdx = route.length - 1;
+      renderAll();
+    }
+
+    function setPPCount(n) {
+      state.ppCount = n;
+      saveState();
+      const route = buildMainRoute();
+      if (currentFocusIdx >= route.length) currentFocusIdx = route.length - 1;
+      renderAll();
+    }
+
+    function selectDetailCH(n) {
+      state.selectedDetailCH = n;
+      saveState();
+      renderSelectors();
+      renderCHDetails();
+    }
+
+    function renderMainRoute() {
+      const route = buildMainRoute();
+      if (currentFocusIdx < 0) currentFocusIdx = 0;
+      if (currentFocusIdx >= route.length) currentFocusIdx = route.length - 1;
+
+      const filledCount = route.filter(it => (state.values[it.id] || '').toString().trim() !== '').length;
+      document.getElementById('progressBadge').textContent = `${filledCount} / ${route.length}`;
+
+      const current = route[currentFocusIdx];
+      document.getElementById('focusGroup').textContent = current.group;
+      document.getElementById('focusIndex').textContent = `${currentFocusIdx + 1} / ${route.length}`;
+      document.getElementById('focusTitle').textContent = current.name;
+      document.getElementById('focusUnit').textContent = current.unit || '-';
+      const prev = state.prevValues[current.id];
+      document.getElementById('focusPrev').textContent = `上次讀數：${prev !== undefined && prev !== '' ? prev + ' ' + current.unit : '-'}`;
+
+      document.getElementById('focusInput').value = state.values[current.id] || '';
+
+      let html = '';
+      let lastGroup = '';
+      route.forEach((item, idx) => {
+        if (item.group !== lastGroup) {
+          html += `<div class="section-header">${item.group}</div>`;
+          lastGroup = item.group;
+        }
+        const val = state.values[item.id] || '';
+        const isFilled = val.toString().trim() !== '';
+        const isCurrent = idx === currentFocusIdx;
+        html += `
+          <div class="item-card ${isCurrent ? 'current' : ''} ${isFilled ? 'filled' : ''}" onclick="jumpTo(${idx})">
+            <div class="item-info">
+              <div class="item-name">${item.name}</div>
+              <div class="item-sub">上次: ${state.prevValues[item.id] || '-'}</div>
+            </div>
+            <div class="item-val-box">
+              <span class="item-val ${isFilled ? '' : 'empty'}">${isFilled ? val : '未填'}</span>
+              ${item.unit ? `<span class="item-unit">${item.unit}</span>` : ''}
+            </div>
+          </div>
+        `;
+      });
+      document.getElementById('routeList').innerHTML = html;
+    }
+
+    function jumpTo(idx) {
+      commitCurrentInput();
+      currentFocusIdx = idx;
+      renderMainRoute();
+      const input = document.getElementById('focusInput');
+      input.focus();
+      input.select();
+    }
+
+    function commitCurrentInput() {
+      const route = buildMainRoute();
+      if (!route[currentFocusIdx]) return;
+      state.values[route[currentFocusIdx].id] = document.getElementById('focusInput').value.trim();
+      saveState();
+    }
+
+    function moveStep(delta) {
+      commitCurrentInput();
+      const route = buildMainRoute();
+      currentFocusIdx = Math.max(0, Math.min(route.length - 1, currentFocusIdx + delta));
+      renderMainRoute();
+      const input = document.getElementById('focusInput');
+      input.focus();
+      input.select();
+    }
+
+    const focusInput = document.getElementById('focusInput');
+    focusInput.addEventListener('input', () => {
+      const route = buildMainRoute();
+      if (!route[currentFocusIdx]) return;
+      state.values[route[currentFocusIdx].id] = focusInput.value.trim();
+      saveState();
+      const filledCount = route.filter(it => (state.values[it.id] || '').toString().trim() !== '').length;
+      document.getElementById('progressBadge').textContent = `${filledCount} / ${route.length}`;
+    });
+    focusInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        moveStep(1);
+      }
+    });
+
+    function renderCHDetails() {
+      const chNum = state.selectedDetailCH;
+      const chData = state.chDetails[chNum] || {};
+      document.getElementById('chDetailGrid').innerHTML = CH_DETAIL_FIELDS.map(f => `
+        <div class="field-box">
+          <label>CH-${chNum} ${f.label}</label>
+          <input
+            type="text"
+            inputmode="decimal"
+            value="${chData[f.id] || ''}"
+            placeholder="-"
+            oninput="updateCHDetail(${chNum}, '${f.id}', this.value)"
+          />
+        </div>
+      `).join('');
+    }
+
+    function updateCHDetail(chNum, fieldId, value) {
+      if (!state.chDetails[chNum]) state.chDetails[chNum] = {};
+      state.chDetails[chNum][fieldId] = value.trim();
+      saveState();
+    }
+
+    function renderSummary() {
+      const route = buildMainRoute();
+      const hideEmpty = document.getElementById('hideEmptyToggle').checked;
+      let html = '';
+      let lastGroup = '';
+
+      route.forEach(item => {
+        const val = (state.values[item.id] || '').trim();
+        if (hideEmpty && val === '') return;
+        if (item.group !== lastGroup) {
+          html += `<tr class="summary-group-row"><td colspan="2">${item.group}</td></tr>`;
+          lastGroup = item.group;
+        }
+        html += `
+          <tr>
+            <td>${item.name}</td>
+            <td class="val-cell">${val || '-'} ${val && item.unit ? item.unit : ''}</td>
+          </tr>
+        `;
+      });
+
+      document.getElementById('summaryBody').innerHTML = html || `<tr><td colspan="2" style="text-align:center;color:var(--muted);">暫無已填項目</td></tr>`;
+
+      document.getElementById('customItemList').innerHTML = state.customItems.map(c => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; font-size:13px; border-top:1px solid #e2e8f0;">
+          <span>${c.name} (${c.unit || '無單位'})</span>
+          <button class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="deleteCustomItem('${c.id}')">刪除</button>
+        </div>
+      `).join('');
+    }
+
+    function addCustomItem() {
+      const name = document.getElementById('customName').value.trim();
+      const unit = document.getElementById('customUnit').value.trim();
+      if (!name) { showToast('請輸入項目名稱'); return; }
+      state.customItems.push({ id: 'custom_' + Date.now(), name, unit });
+      document.getElementById('customName').value = '';
+      document.getElementById('customUnit').value = '';
+      saveState();
+      renderAll();
+      showToast('已新增自訂項目');
+    }
+
+    function deleteCustomItem(id) {
+      state.customItems = state.customItems.filter(c => c.id !== id);
+      delete state.values[id];
+      saveState();
+      renderAll();
+    }
+
+    function startNewRound() {
+      if (!confirm('確定要將今次所有讀數轉為「上次讀數」，並清空輸入框開始新一輪抄錶？')) return;
+      state.prevValues = { ...state.prevValues, ...state.values };
+      state.values = {};
+      state.chDetails = { 1: {}, 2: {}, 3: {}, 4: {} };
+      currentFocusIdx = 0;
+      saveState();
+      renderAll();
+      showToast('已開始新一輪抄錶');
+    }
+
+    function exportCSV() {
+      commitCurrentInput();
+      const now = new Date();
+      const dateStr = now.toLocaleString('zh-HK');
+      const rows = [['分區/機號', '項目', '今次讀數', '單位', '上次讀數', '時間']];
+
+      buildMainRoute().forEach(item => {
+        rows.push([item.group, item.name, state.values[item.id] || '', item.unit || '', state.prevValues[item.id] || '', dateStr]);
+      });
+
+      CH_NUMS.forEach(num => {
+        const data = state.chDetails[num] || {};
+        CH_DETAIL_FIELDS.forEach(f => {
+          const v = data[f.id] || '';
+          if (v !== '' || state.activeCHs.includes(num)) {
+            rows.push([`CH-${num} 詳情`, f.label, v, '', '', dateStr]);
+          }
+        });
+      });
+
+      const csvContent = '\uFEFF' + rows.map(r =>
+        r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')
+      ).join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `機房抄錶_${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('已匯出 Excel (.csv)');
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', ['main', 'ch', 'summary'][i] === tab);
+      });
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${tab}`).classList.add('active');
+      if (tab === 'summary') renderSummary();
+      if (tab === 'ch') renderCHDetails();
+      if (tab === 'main') renderMainRoute();
+    }
+
+    function renderAll() {
+      renderSelectors();
+      renderMainRoute();
+      renderCHDetails();
+      renderSummary();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
